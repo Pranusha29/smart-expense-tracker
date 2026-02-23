@@ -14,11 +14,7 @@ WORKDIR /app
 # Copy the built jar from the build stage
 COPY --from=build /app/target/smart-expense-tracker-1.0.0.jar app.jar
 
-# Use H2 dev profile in the cloud
-ENV SPRING_PROFILES_ACTIVE=dev
-# Render will set PORT; map it to Spring Boot
-ENV SERVER_PORT=8080
+# Container will run with the H2 dev profile
+EXPOSE 10000
 
-EXPOSE 8080
-
-ENTRYPOINT ["java","-jar","app.jar"]
+ENTRYPOINT ["java","-Dspring.profiles.active=dev","-Dserver.port=10000","-jar","app.jar"]
