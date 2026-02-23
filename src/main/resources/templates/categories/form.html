@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head(${category.id != null} ? 'Edit Category' : 'Add Category')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container py-4">
+    <h2 class="mb-4" th:text="${category.id != null} ? 'Edit Category' : 'Add Category'">Add Category</h2>
+    <div class="card">
+        <div class="card-body">
+            <form th:action="${category.id != null} ? @{/categories/{id}(id=${category.id})} : @{/categories}" th:object="${category}" method="post">
+                <div class="mb-3">
+                    <label for="name" class="form-label">Name</label>
+                    <input type="text" id="name" th:field="*{name}" class="form-control" required/>
+                    <div th:if="${#fields.hasErrors('name')}" class="text-danger" th:errors="*{name}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea id="description" th:field="*{description}" class="form-control" rows="2"></textarea>
+                </div>
+                <div class="mb-3">
+                    <label for="budgetLimit" class="form-label">Budget Limit (optional)</label>
+                    <input type="number" id="budgetLimit" th:field="*{budgetLimit}" class="form-control" step="0.01" min="0"/>
+                </div>
+                <button type="submit" class="btn btn-soft">Save</button>
+                <a th:href="@{/categories}" class="btn btn-outline-soft">Cancel</a>
+            </form>
+        </div>
+    </div>
+</main>
+<script th:replace="~{fragments :: scripts}"></script>
+</body>
+</html>

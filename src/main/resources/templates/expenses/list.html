@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Expenses')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container py-4">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${budgetWarning}" class="alert alert-warning alert-dismissible fade show">
+        <strong>Budget Alert:</strong> <span th:text="${budgetWarning}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h2 class="mb-0">Expenses</h2>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <form method="get" th:action="@{/expenses}" class="d-inline">
+                <select name="categoryId" class="form-select form-select-sm d-inline-block" style="width: auto;" onchange="this.form.submit()">
+                    <option value="">All Categories</option>
+                    <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}" th:selected="${selectedCategoryId != null and selectedCategoryId == cat.id}">Category</option>
+                </select>
+            </form>
+            <a th:href="@{/expenses/new}" class="btn btn-soft">Add Expense</a>
+        </div>
+    </div>
+    <div th:if="${selectedCategory != null}" class="alert alert-info py-2">
+        Showing expenses for category: <strong th:text="${selectedCategory.name}">Category</strong>.
+        <a th:href="@{/expenses}" class="alert-link">Show all</a>
+    </div>
+    <div class="card">
+        <div class="card-body">
+            <div th:if="${!expenses.isEmpty()}" class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Category</th>
+                            <th class="text-end">Amount</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="expense : ${expenses.content}">
+                            <td th:text="${#temporals.format(expense.expenseDate, 'dd MMM yyyy')}">Date</td>
+                            <td th:text="${expense.description}">Description</td>
+                            <td>
+                                <i th:class="${T(com.expensetracker.util.CategoryIconUtil).getIcon(expense.category.name)} + ' me-2'"></i>
+                                <span th:text="${expense.category.name}">Category</span>
+                            </td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(expense.amount, 1, 2)} + ' ₹'">0.00</td>
+                            <td>
+                                <a th:href="@{/expenses/{id}/edit(id=${expense.id})}" class="btn btn-sm btn-outline-soft">Edit</a>
+                                <form th:action="@{/expenses/{id}/delete(id=${expense.id})}" method="post" class="d-inline" onsubmit="return confirm('Delete this expense?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p th:if="${expenses.isEmpty()}" class="text-muted mb-0">No expenses yet. <a th:href="@{/expenses/new}">Add your first expense</a>.</p>
+            <div th:if="${!expenses.isEmpty()}" class="d-flex justify-content-between mt-3">
+                <span>Page <span th:text="${expenses.number + 1}"></span> of <span th:text="${expenses.totalPages}"></span></span>
+                <div>
+                    <a th:if="${expenses.hasPrevious()}" th:href="@{/expenses(page=${expenses.number - 1}, categoryId=${selectedCategoryId})}" class="btn btn-sm btn-outline-soft me-1">Previous</a>
+                    <a th:if="${expenses.hasNext()}" th:href="@{/expenses(page=${expenses.number + 1}, categoryId=${selectedCategoryId})}" class="btn btn-sm btn-outline-soft">Next</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+<script th:replace="~{fragments :: scripts}"></script>
+</body>
+</html>

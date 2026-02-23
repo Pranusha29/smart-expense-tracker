@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments :: head('Dashboard')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="container py-4">
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${budgetAlerts != null and !budgetAlerts.isEmpty()}" class="mb-4">
+        <div th:each="alert : ${budgetAlerts}" class="alert alert-dismissible fade show" th:classappend="${alert.type == 'exceeded' ? 'alert-danger' : 'alert-warning'}">
+            <strong th:if="${alert.type == 'exceeded'}">Budget exceeded!</strong>
+            <strong th:if="${alert.type == 'approaching'}">Budget alert!</strong>
+            <span th:if="${alert.type == 'exceeded'}" th:text="'Category ' + ${alert.categoryName} + ': You spent ₹' + ${#numbers.formatDecimal(alert.spent, 1, 2)} + ', but your budget was ₹' + ${#numbers.formatDecimal(alert.budgetLimit, 1, 2)} + '.'"></span>
+            <span th:if="${alert.type == 'approaching'}" th:text="'Category ' + ${alert.categoryName} + ': You have spent ₹' + ${#numbers.formatDecimal(alert.spent, 1, 2)} + ' of your ₹' + ${#numbers.formatDecimal(alert.budgetLimit, 1, 2)} + ' budget. You are approaching the limit.'"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    </div>
+    <h2 class="mb-4">Dashboard</h2>
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card card-spending text-white">
+                <div class="card-body">
+                    <h5 class="card-title">This Month's Spending</h5>
+                    <p class="card-text display-6" th:text="${#numbers.formatDecimal(totalThisMonth, 1, 2)} + ' ₹'">0.00</p>
+                    <span class="text-white-50" th:text="${#temporals.format(month, 'MMMM yyyy')}">Month</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Quick Links</h5>
+                    <a th:href="@{/expenses/new}" class="btn btn-soft me-2">Add Expense</a>
+                    <a th:href="@{/categories/new}" class="btn btn-outline-soft me-2">Add Category</a>
+                    <a th:href="@{/reports}" class="btn btn-outline-soft">View Reports</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:if="${chartEntries != null and !chartEntries.isEmpty()}" class="card mb-4">
+        <div class="card-header">
+            <h5 class="mb-0">My Expenses Analysis</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-lg-6 mb-4 mb-lg-0">
+                    <div class="position-relative" style="max-width: 220px; margin: 0 auto;">
+                        <canvas id="expenseChart"></canvas>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="d-flex flex-wrap gap-3 align-items-start" id="chartLegend">
+                        <div th:each="entry, stat : ${chartEntries}" class="d-flex align-items-center">
+                            <span class="rounded-circle d-inline-block me-2 chart-legend-dot" th:attr="data-index=${stat.index}" style="width: 12px; height: 12px;"></span>
+                            <i th:class="${T(com.expensetracker.util.CategoryIconUtil).getIcon(entry.categoryName)} + ' me-2 text-secondary'" style="font-size: 1.1rem;"></i>
+                            <span th:text="${entry.categoryName} + ' ' + ${#numbers.formatDecimal(entry.percent, 1, 0)} + '%'">Category</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Spending by Category (This Month)</h5>
+        </div>
+        <div class="card-body">
+            <div th:if="${spendingByCategory != null and !spendingByCategory.isEmpty()}" class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th class="text-end">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="entry : ${spendingByCategory}">
+                            <td>
+                                <i th:class="${T(com.expensetracker.util.CategoryIconUtil).getIcon(entry.key)} + ' me-2'" style="font-size: 1.1rem;"></i>
+                                <span th:text="${entry.key}">Category</span>
+                            </td>
+                            <td class="text-end" th:text="${#numbers.formatDecimal(entry.value, 1, 2)} + ' ₹'">0.00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p th:if="${spendingByCategory == null or spendingByCategory.isEmpty()}" class="text-muted mb-0">No expenses this month yet.</p>
+        </div>
+    </div>
+</main>
+<script th:replace="~{fragments :: scripts}"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script th:if="${chartEntries != null and !chartEntries.isEmpty()}" th:inline="javascript">
+    (function() {
+        const labels = /*[[${chartEntries.![categoryName]}]]*/ [];
+        const data = (/*[[${chartEntries.![amount]}]]*/ []).map(function(x) { return Number(x); });
+        const chartColors = [
+            '#FF6384', // red-pink
+            '#36A2EB', // blue
+            '#FFCE56', // yellow
+            '#4BC0C0', // teal
+            '#9966FF', // purple
+            '#FF9F40', // orange
+            '#8BC34A', // green
+            '#E91E63', // magenta
+            '#00BCD4', // cyan
+            '#FF5722', // deep orange
+            '#9C27B0', // violet
+            '#795548'  // brown
+        ];
+        const ctx = document.getElementById('expenseChart');
+        if (ctx && labels.length > 0 && data.length > 0) {
+            document.querySelectorAll('.chart-legend-dot').forEach(function(el, i) {
+                el.style.backgroundColor = chartColors[i % chartColors.length];
+            });
+            new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: chartColors.slice(0, labels.length),
+                        borderColor: 'rgba(255,255,255,0.8)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(ctx) {
+                                    const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                    const pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : 0;
+                                    return ctx.label + ': ' + pct + '% (₹' + ctx.raw.toFixed(2) + ')';
+                                }
+                            }
+                        },
+                        datalabels: false
+                    }
+                }
+            });
+        }
+    })();
+</script>
+</body>
+</html>
